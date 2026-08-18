@@ -1,0 +1,626 @@
+{% extends "base.html" %} {% block title %} Messages | Chatly {% endblock %} {% block content %}
+
+<div class="messenger-page">
+
+    <div class="messenger-container">
+
+
+        <!-- SIDEBAR -->
+
+        <aside class="messenger-sidebar">
+
+
+            <div class="sidebar-header">
+
+                <div>
+
+                    <div class="sidebar-title">
+                        Messages
+                    </div>
+
+                    <div class="sidebar-subtitle">
+                        Stay connected
+                    </div>
+
+                </div>
+
+
+                <a href="{{ url_for('users') }}" class="new-chat-btn">
+
+                    <i class="bi bi-person-plus"></i>
+
+                </a>
+
+            </div>
+
+
+            <!-- SEARCH -->
+
+            <div class="chat-search">
+
+                <i class="bi bi-search"></i>
+
+                <input type="text" id="conversationSearch" placeholder="Search conversations..." autocomplete="off">
+
+            </div>
+
+
+            <!-- CONVERSATIONS -->
+
+            <div class="conversation-list" id="conversationList">
+
+                {% if conversations %} {% for conversation in conversations %} {% set other_user = namespace(user=None) %} {% for member in conversation.conversation_members %} {% if member.user.id != current_user.id %} {% set other_user.user = member.user %} {% endif
+                %} {% endfor %} {% if other_user.user %}
+
+                <a href="{{ url_for(
+                                'chat',
+                                conversation_id=conversation.id
+                            ) }}" class="conversation-card">
+
+                    <div class="conversation-avatar">
+
+                        {{ other_user.user.name[0]|upper }}
+
+                        <span class="online-dot"></span>
+
+                    </div>
+
+
+                    <div class="conversation-info">
+
+                        <div class="conversation-top">
+
+                            <span class="conversation-name">
+
+                                        {{ other_user.user.name }}
+
+                                    </span>
+
+
+                            <span class="conversation-time">
+
+                                        {% if conversation.messages %}
+
+                                            {{ conversation.messages[-1]
+                                                .created_at
+                                                .strftime("%I:%M %p")
+                                            }}
+
+                                        {% endif %}
+
+                                    </span>
+
+                        </div>
+
+
+                        <div class="conversation-bottom">
+
+                            <span class="conversation-preview">
+
+                                        {% if conversation.messages %}
+
+                                            {{ conversation.messages[-1].content }}
+
+                                        {% else %}
+
+                                            Start a conversation
+
+                                        {% endif %}
+
+                                    </span>
+
+                        </div>
+
+                    </div>
+
+                </a>
+
+                {% endif %} {% endfor %} {% else %}
+
+                <div class="empty-conversations">
+
+                    <div class="empty-icon">
+
+                        <i class="bi bi-chat-square-text"></i>
+
+                    </div>
+
+                    <h6>
+                        No conversations yet
+                    </h6>
+
+                    <p>
+                        Find someone and start chatting.
+                    </p>
+
+                    <a href="{{ url_for('users') }}" class="find-people-btn">
+
+                        <i class="bi bi-person-plus"></i> Find People
+
+                    </a>
+
+                </div>
+
+                {% endif %}
+
+            </div>
+
+
+            <!-- FOOTER -->
+
+            <div class="sidebar-footer">
+
+                <div class="profile-mini">
+
+                    <div class="profile-avatar">
+
+                        {{ current_user.name[0]|upper }}
+
+                    </div>
+
+
+                    <div class="profile-info">
+
+                        <strong>
+                            {{ current_user.name }}
+                        </strong>
+
+                        <small>
+                            ● Online
+                        </small>
+
+                    </div>
+
+                </div>
+
+
+                <a href="{{ url_for('logout') }}" class="logout-button">
+
+                    <i class="bi bi-box-arrow-right"></i>
+
+                </a>
+
+            </div>
+
+        </aside>
+
+
+        <!-- EMPTY CHAT -->
+
+        <main class="chat-empty">
+
+            <div class="empty-chat-content">
+
+                <div class="empty-chat-icon">
+
+                    <i class="bi bi-chat-heart-fill"></i>
+
+                </div>
+
+                <h2>
+                    Welcome to Chatly
+                </h2>
+
+                <p>
+                    Select a conversation from the sidebar to start chatting.
+                </p>
+
+                <a href="{{ url_for('users') }}" class="start-chat-btn">
+
+                    <i class="bi bi-person-plus"></i> Find Someone
+
+                </a>
+
+            </div>
+
+        </main>
+
+    </div>
+
+</div>
+
+
+<style>
+    .messenger-page {
+        height: 100vh;
+        padding: 20px;
+    }
+    
+    .messenger-container {
+        height: 100%;
+        display: grid;
+        grid-template-columns: 350px 1fr;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, .08);
+        border-radius: 24px;
+        background: rgba(15, 23, 42, .75);
+        backdrop-filter: blur(25px);
+        box-shadow: 0 25px 80px rgba(0, 0, 0, .35);
+    }
+    
+    .messenger-sidebar {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        border-right: 1px solid rgba(255, 255, 255, .07);
+        background: rgba(9, 15, 30, .75);
+    }
+    
+    .sidebar-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 25px 22px 18px;
+    }
+    
+    .sidebar-title {
+        font-size: 1.4rem;
+        font-weight: 800;
+    }
+    
+    .sidebar-subtitle {
+        color: #64748b;
+        font-size: .75rem;
+        margin-top: 3px;
+    }
+    
+    .new-chat-btn {
+        width: 42px;
+        height: 42px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        color: white;
+        text-decoration: none;
+        background: linear-gradient( 135deg, #7c5cff, #5b8cff);
+    }
+    
+    .chat-search {
+        position: relative;
+        margin: 0 18px 15px;
+    }
+    
+    .chat-search i {
+        position: absolute;
+        left: 14px;
+        top: 13px;
+        color: #64748b;
+    }
+    
+    .chat-search input {
+        width: 100%;
+        height: 42px;
+        padding-left: 40px;
+        color: white;
+        border: 1px solid rgba(255, 255, 255, .07);
+        border-radius: 12px;
+        outline: none;
+        background: rgba(255, 255, 255, .045);
+    }
+    
+    .conversation-list {
+        flex: 1;
+        overflow-y: auto;
+        padding: 0 10px;
+    }
+    
+    .conversation-card {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        padding: 12px;
+        margin-bottom: 4px;
+        color: white;
+        text-decoration: none;
+        border-radius: 15px;
+        transition: .2s;
+    }
+    
+    .conversation-card:hover {
+        color: white;
+        background: rgba(255, 255, 255, .055);
+    }
+    
+    .conversation-avatar {
+        position: relative;
+        flex-shrink: 0;
+        width: 48px;
+        height: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        font-weight: 800;
+        background: linear-gradient( 135deg, #7c5cff, #22d3ee);
+    }
+    
+    .online-dot {
+        position: absolute;
+        right: 1px;
+        bottom: 1px;
+        width: 12px;
+        height: 12px;
+        border: 2px solid #0b1020;
+        border-radius: 50%;
+        background: #22c55e;
+    }
+    
+    .conversation-info {
+        min-width: 0;
+        flex: 1;
+    }
+    
+    .conversation-top {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+    }
+    
+    .conversation-name {
+        font-size: .9rem;
+        font-weight: 650;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    
+    .conversation-time {
+        flex-shrink: 0;
+        color: #64748b;
+        font-size: .65rem;
+    }
+    
+    .conversation-bottom {
+        margin-top: 4px;
+    }
+    
+    .conversation-preview {
+        display: block;
+        color: #64748b;
+        font-size: .75rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    
+    .empty-conversations {
+        padding: 50px 20px;
+        text-align: center;
+        color: #64748b;
+    }
+    
+    .empty-icon {
+        width: 60px;
+        height: 60px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: auto auto 15px;
+        border-radius: 18px;
+        color: #a78bfa;
+        background: rgba(124, 92, 255, .1);
+        font-size: 1.5rem;
+    }
+    
+    .empty-conversations h6 {
+        color: #cbd5e1;
+    }
+    
+    .empty-conversations p {
+        font-size: .8rem;
+    }
+    
+    .find-people-btn {
+        display: inline-flex;
+        gap: 7px;
+        padding: 9px 14px;
+        color: white;
+        text-decoration: none;
+        border-radius: 10px;
+        background: linear-gradient( 135deg, #7c5cff, #5b8cff);
+    }
+    
+    .sidebar-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 15px 18px;
+        border-top: 1px solid rgba(255, 255, 255, .06);
+    }
+    
+    .profile-mini {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    
+    .profile-avatar {
+        width: 38px;
+        height: 38px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        font-size: .8rem;
+        font-weight: 700;
+        background: linear-gradient( 135deg, #7c5cff, #22d3ee);
+    }
+    
+    .profile-info {
+        display: flex;
+        flex-direction: column;
+    }
+    
+    .profile-info strong {
+        font-size: .78rem;
+    }
+    
+    .profile-info small {
+        color: #22c55e;
+        font-size: .65rem;
+    }
+    
+    .logout-button {
+        width: 36px;
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #94a3b8;
+        text-decoration: none;
+        border-radius: 10px;
+    }
+    
+    .logout-button:hover {
+        color: #f87171;
+        background: rgba(239, 68, 68, .08);
+    }
+    
+    .chat-empty {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient( circle at center, rgba(124, 92, 255, .09), transparent 40%);
+    }
+    
+    .empty-chat-content {
+        max-width: 430px;
+        padding: 30px;
+        text-align: center;
+    }
+    
+    .empty-chat-icon {
+        width: 90px;
+        height: 90px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: auto auto 25px;
+        border-radius: 28px;
+        color: #a78bfa;
+        font-size: 2.3rem;
+        background: linear-gradient( 135deg, rgba(124, 92, 255, .16), rgba(34, 211, 238, .08));
+    }
+    
+    .empty-chat-content h2 {
+        font-size: 1.6rem;
+        font-weight: 800;
+    }
+    
+    .empty-chat-content p {
+        color: #64748b;
+        line-height: 1.7;
+        font-size: .88rem;
+    }
+    
+    .start-chat-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 10px;
+        padding: 11px 18px;
+        color: white;
+        text-decoration: none;
+        font-weight: 600;
+        border-radius: 12px;
+        background: linear-gradient( 135deg, #7c5cff, #5b8cff);
+    }
+    
+    @media(max-width:850px) {
+        .messenger-page {
+            padding: 0;
+        }
+        .messenger-container {
+            border: none;
+            border-radius: 0;
+            grid-template-columns: 1fr;
+        }
+        .chat-empty {
+            display: none;
+        }
+    }
+</style>
+
+
+{% block scripts %}
+
+<script>
+    const searchInput =
+        document.getElementById("conversationSearch");
+
+    const conversations =
+        document.querySelectorAll(".conversation-card");
+
+
+    if (searchInput) {
+
+        searchInput.addEventListener(
+            "input",
+            function() {
+
+                const search =
+                    this.value.toLowerCase();
+
+
+                conversations.forEach(
+                    function(conversation) {
+
+                        var nameElement =
+                            conversation.querySelector(
+                                ".conversation-name"
+                            );
+
+                        var previewElement =
+                            conversation.querySelector(
+                                ".conversation-preview"
+                            );
+
+
+                        var name = "";
+                        var preview = "";
+
+
+                        if (nameElement) {
+
+                            name =
+                                nameElement.textContent
+                                .toLowerCase();
+
+                        }
+
+
+                        if (previewElement) {
+
+                            preview =
+                                previewElement.textContent
+                                .toLowerCase();
+
+                        }
+
+
+                        if (
+                            name.includes(search) ||
+                            preview.includes(search)
+                        ) {
+
+                            conversation.style.display =
+                                "flex";
+
+                        } else {
+
+                            conversation.style.display =
+                                "none";
+
+                        }
+
+                    }
+                );
+
+            }
+        );
+
+    }
+</script>
+
+{% endblock %} {% endblock %}

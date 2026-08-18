@@ -1,0 +1,1013 @@
+{% extends "base.html" %} {% block title %} Chat | Chatly {% endblock %} {% block content %}
+
+<div class="chat-page">
+
+    <div class="chat-container">
+
+        <!-- =========================================
+             CHAT HEADER
+        ========================================== -->
+
+        <header class="chat-header">
+
+            <div class="chat-person">
+
+                <a href="{{ url_for('dashboard') }}" class="back-button">
+                    <i class="bi bi-arrow-left"></i>
+                </a>
+
+
+                <!-- Avatar -->
+
+                <div class="chat-avatar">
+
+                    {% set other_user = namespace(user=None) %} {% for member in conversation.conversation_members %} {% if member.user.id != current_user.id %} {% set other_user.user = member.user %} {% endif %} {% endfor %} {% if other_user.user %} {{ other_user.user.name[0]|upper
+                    }} {% else %} ? {% endif %}
+
+
+                    <span class="chat-online-dot"></span>
+
+                </div>
+
+
+                <!-- User information -->
+
+                <div class="chat-person-info">
+
+                    <h5>
+
+                        {% if other_user.user %} {{ other_user.user.name }} {% else %} Conversation {% endif %}
+
+                    </h5>
+
+
+                    <span>
+
+                        <i class="bi bi-circle-fill"></i>
+
+                        Online
+
+                    </span>
+
+                </div>
+
+            </div>
+
+
+            <!-- Header actions -->
+
+            <div class="chat-actions">
+
+                <button type="button">
+
+                    <i class="bi bi-telephone"></i>
+
+                </button>
+
+                <button type="button">
+
+                    <i class="bi bi-camera-video"></i>
+
+                </button>
+
+                <button type="button">
+
+                    <i class="bi bi-three-dots"></i>
+
+                </button>
+
+            </div>
+
+        </header>
+
+
+        <!-- =========================================
+             MESSAGE AREA
+        ========================================== -->
+
+        <main class="messages-container" id="messageContainer">
+
+            <!-- Date -->
+
+            <div class="conversation-date">
+
+                <span>
+                    Today
+                </span>
+
+            </div>
+
+
+            <!-- Existing database messages -->
+
+            {% for message in conversation.messages %} {% if message.sender_id == current_user.id %}
+
+            <!-- SENT MESSAGE -->
+
+            <div class="message-row sent">
+
+                <div class="message-content">
+
+                    <div class="message-bubble sent-bubble">
+
+                        {{ message.content }}
+
+                    </div>
+
+                    <div class="message-meta">
+
+                        {{ message.created_at.strftime("%I:%M %p") }}
+
+                        <i class="bi bi-check2-all"></i>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            {% else %}
+
+            <!-- RECEIVED MESSAGE -->
+
+            <div class="message-row received">
+
+                <div class="message-content">
+
+                    <div class="message-bubble received-bubble">
+
+                        {{ message.content }}
+
+                    </div>
+
+                    <div class="message-meta">
+
+                        {{ message.created_at.strftime("%I:%M %p") }}
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            {% endif %} {% endfor %}
+
+
+            <!-- Typing indicator -->
+
+            <div class="typing-indicator" id="typingIndicator" style="display: none;">
+
+                <span></span>
+                <span></span>
+                <span></span>
+
+            </div>
+
+        </main>
+
+
+        <!-- =========================================
+             MESSAGE INPUT
+        ========================================== -->
+
+        <footer class="message-input-area">
+
+            <button class="attachment-button" type="button">
+
+                <i class="bi bi-plus-lg"></i>
+
+            </button>
+
+
+            <div class="message-input-wrapper">
+
+                <input type="text" id="messageInput" placeholder="Write a message..." autocomplete="off" maxlength="250">
+
+
+                <button class="emoji-button" type="button">
+
+                    <i class="bi bi-emoji-smile"></i>
+
+                </button>
+
+            </div>
+
+
+            <button class="send-button" id="sendButton" type="button">
+
+                <i class="bi bi-send-fill"></i>
+
+            </button>
+
+        </footer>
+
+    </div>
+
+</div>
+
+
+<!-- =========================================
+     CHAT DATA
+
+     Jinja stays here.
+     JavaScript reads these values using
+     data attributes.
+========================================== -->
+
+<div id="chatData" data-conversation-id="{{ conversation.id }}" data-user-id="{{ current_user.id }}" style="display: none;"></div>
+
+
+<style>
+    /* =========================================
+   PAGE
+========================================= */
+    
+    .chat-page {
+        height: calc(100vh - 72px);
+        padding: 18px;
+    }
+    
+    .chat-container {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 22px;
+        background: rgba(11, 16, 32, 0.78);
+        backdrop-filter: blur(25px);
+        box-shadow: 0 25px 80px rgba(0, 0, 0, 0.35);
+    }
+    /* =========================================
+   HEADER
+========================================= */
+    
+    .chat-header {
+        height: 78px;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 22px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+        background: rgba(17, 24, 39, 0.55);
+    }
+    
+    .chat-person {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+    }
+    
+    .back-button {
+        display: none;
+        width: 38px;
+        height: 38px;
+        align-items: center;
+        justify-content: center;
+        color: #94a3b8;
+        border-radius: 10px;
+        text-decoration: none;
+    }
+    
+    .back-button:hover {
+        color: white;
+        background: rgba(255, 255, 255, 0.06);
+    }
+    /* =========================================
+   AVATAR
+========================================= */
+    
+    .chat-avatar {
+        position: relative;
+        width: 46px;
+        height: 46px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        font-weight: 700;
+        color: white;
+        background: linear-gradient( 135deg, #7c5cff, #22d3ee);
+    }
+    
+    .chat-online-dot {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        width: 12px;
+        height: 12px;
+        border: 2px solid #111827;
+        border-radius: 50%;
+        background: #22c55e;
+    }
+    /* =========================================
+   USER INFO
+========================================= */
+    
+    .chat-person-info h5 {
+        margin: 0;
+        font-size: 0.95rem;
+        font-weight: 700;
+    }
+    
+    .chat-person-info span {
+        color: #22c55e;
+        font-size: 0.7rem;
+    }
+    
+    .chat-person-info span i {
+        font-size: 0.4rem;
+    }
+    /* =========================================
+   ACTIONS
+========================================= */
+    
+    .chat-actions {
+        display: flex;
+        gap: 5px;
+    }
+    
+    .chat-actions button {
+        width: 38px;
+        height: 38px;
+        border: none;
+        border-radius: 10px;
+        color: #94a3b8;
+        background: transparent;
+        transition: 0.2s;
+    }
+    
+    .chat-actions button:hover {
+        color: white;
+        background: rgba(255, 255, 255, 0.06);
+    }
+    /* =========================================
+   MESSAGE AREA
+========================================= */
+    
+    .messages-container {
+        flex: 1;
+        overflow-y: auto;
+        padding: 30px;
+        background: radial-gradient( circle at 50% 50%, rgba(124, 92, 255, 0.035), transparent 45%);
+    }
+    
+    .messages-container::-webkit-scrollbar {
+        width: 6px;
+    }
+    
+    .messages-container::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 10px;
+    }
+    /* =========================================
+   DATE
+========================================= */
+    
+    .conversation-date {
+        display: flex;
+        justify-content: center;
+        margin-bottom: 25px;
+    }
+    
+    .conversation-date span {
+        padding: 6px 12px;
+        color: #64748b;
+        font-size: 0.7rem;
+        border-radius: 20px;
+        background: rgba(255, 255, 255, 0.04);
+    }
+    /* =========================================
+   MESSAGE ROW
+========================================= */
+    
+    .message-row {
+        display: flex;
+        margin-bottom: 15px;
+    }
+    
+    .message-row.sent {
+        justify-content: flex-end;
+    }
+    
+    .message-row.received {
+        justify-content: flex-start;
+    }
+    
+    .message-content {
+        max-width: min(65%, 600px);
+    }
+    
+    .message-bubble {
+        padding: 11px 15px;
+        font-size: 0.88rem;
+        line-height: 1.5;
+        word-wrap: break-word;
+    }
+    /* =========================================
+   SENT
+========================================= */
+    
+    .sent-bubble {
+        color: white;
+        border-radius: 18px 18px 4px 18px;
+        background: linear-gradient( 135deg, #7c5cff, #5b8cff);
+        box-shadow: 0 8px 25px rgba(124, 92, 255, 0.14);
+    }
+    /* =========================================
+   RECEIVED
+========================================= */
+    
+    .received-bubble {
+        color: #e2e8f0;
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        border-radius: 18px 18px 18px 4px;
+        background: rgba(255, 255, 255, 0.055);
+    }
+    /* =========================================
+   META
+========================================= */
+    
+    .message-meta {
+        margin-top: 5px;
+        color: #475569;
+        font-size: 0.63rem;
+    }
+    
+    .sent .message-meta {
+        text-align: right;
+        padding-right: 3px;
+    }
+    
+    .received .message-meta {
+        padding-left: 3px;
+    }
+    
+    .sent .message-meta i {
+        color: #22d3ee;
+        margin-left: 3px;
+    }
+    /* =========================================
+   TYPING
+========================================= */
+    
+    .typing-indicator {
+        width: fit-content;
+        padding: 12px 15px;
+        border-radius: 18px 18px 18px 4px;
+        background: rgba(255, 255, 255, 0.05);
+    }
+    
+    .typing-indicator span {
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        margin: 0 2px;
+        border-radius: 50%;
+        background: #64748b;
+        animation: typing 1.2s infinite;
+    }
+    
+    .typing-indicator span:nth-child(2) {
+        animation-delay: 0.2s;
+    }
+    
+    .typing-indicator span:nth-child(3) {
+        animation-delay: 0.4s;
+    }
+    
+    @keyframes typing {
+        0%,
+        60%,
+        100% {
+            transform: translateY(0);
+            opacity: 0.4;
+        }
+        30% {
+            transform: translateY(-4px);
+            opacity: 1;
+        }
+    }
+    /* =========================================
+   INPUT
+========================================= */
+    
+    .message-input-area {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 13px 16px;
+        border-top: 1px solid rgba(255, 255, 255, 0.07);
+        background: rgba(17, 24, 39, 0.55);
+    }
+    
+    .attachment-button,
+    .send-button {
+        flex-shrink: 0;
+        width: 43px;
+        height: 43px;
+        border: none;
+        border-radius: 12px;
+    }
+    
+    .attachment-button {
+        color: #94a3b8;
+        background: rgba(255, 255, 255, 0.05);
+    }
+    
+    .attachment-button:hover {
+        color: white;
+        background: rgba(255, 255, 255, 0.08);
+    }
+    
+    .message-input-wrapper {
+        position: relative;
+        flex: 1;
+    }
+    
+    .message-input-wrapper input {
+        width: 100%;
+        height: 43px;
+        padding: 0 48px 0 15px;
+        color: white;
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 13px;
+        outline: none;
+        background: rgba(255, 255, 255, 0.045);
+    }
+    
+    .message-input-wrapper input::placeholder {
+        color: #64748b;
+    }
+    
+    .message-input-wrapper input:focus {
+        border-color: rgba(124, 92, 255, 0.5);
+    }
+    
+    .emoji-button {
+        position: absolute;
+        right: 5px;
+        top: 4px;
+        width: 35px;
+        height: 35px;
+        border: none;
+        color: #64748b;
+        background: transparent;
+    }
+    
+    .emoji-button:hover {
+        color: #fbbf24;
+    }
+    
+    .send-button {
+        color: white;
+        background: linear-gradient( 135deg, #7c5cff, #5b8cff);
+        box-shadow: 0 7px 20px rgba(124, 92, 255, 0.25);
+        transition: 0.2s;
+    }
+    
+    .send-button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px rgba(124, 92, 255, 0.4);
+    }
+    /* =========================================
+   MOBILE
+========================================= */
+    
+    @media (max-width: 768px) {
+        .chat-page {
+            padding: 0;
+        }
+        .chat-container {
+            border-radius: 0;
+            border: none;
+        }
+        .back-button {
+            display: flex;
+        }
+        .chat-actions button:nth-child(1),
+        .chat-actions button:nth-child(2) {
+            display: none;
+        }
+        .messages-container {
+            padding: 20px 15px;
+        }
+        .message-content {
+            max-width: 80%;
+        }
+    }
+</style>
+
+
+<!-- =========================================
+     SOCKET.IO
+========================================= -->
+
+<script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
+
+
+<script>
+    /*
+    ==================================================
+    GET CHAT DATA
+    ==================================================
+    */
+
+    const chatData =
+        document.getElementById("chatData");
+
+
+    const conversationId =
+        chatData.getAttribute(
+            "data-conversation-id"
+        );
+
+
+    const currentUserId =
+        chatData.getAttribute(
+            "data-user-id"
+        );
+
+
+    console.log(
+        "Conversation ID:",
+        conversationId
+    );
+
+
+    console.log(
+        "Current User ID:",
+        currentUserId
+    );
+
+
+    /*
+    ==================================================
+    GET ELEMENTS
+    ==================================================
+    */
+
+    const messageInput =
+        document.getElementById(
+            "messageInput"
+        );
+
+
+    const sendButton =
+        document.getElementById(
+            "sendButton"
+        );
+
+
+    const messageContainer =
+        document.getElementById(
+            "messageContainer"
+        );
+
+
+    /*
+    ==================================================
+    CONNECT SOCKET.IO
+    ==================================================
+    */
+
+    const socket = io();
+
+
+    socket.on(
+        "connect",
+        function() {
+
+            console.log(
+                "Socket.IO connected!"
+            );
+
+
+            /*
+            Join this conversation's room
+            */
+
+            socket.emit(
+                "join_conversation", {
+                    conversation_id: conversationId
+                }
+            );
+
+        }
+    );
+
+
+    /*
+    ==================================================
+    SOCKET DISCONNECT
+    ==================================================
+    */
+
+    socket.on(
+        "disconnect",
+        function() {
+
+            console.log(
+                "Socket.IO disconnected."
+            );
+
+        }
+    );
+
+
+    /*
+    ==================================================
+    SEND MESSAGE
+    ==================================================
+    */
+
+    function sendMessage() {
+
+        const message =
+            messageInput.value.trim();
+
+
+        /*
+        Don't send empty messages
+        */
+
+        if (!message) {
+
+            return;
+
+        }
+
+
+        /*
+        Send message to Flask-SocketIO
+        */
+
+        socket.emit(
+            "send_message", {
+                conversation_id: conversationId,
+
+                message: message
+            }
+        );
+
+
+        /*
+        Clear input
+        */
+
+        messageInput.value = "";
+
+    }
+
+
+    /*
+    ==================================================
+    SEND BUTTON
+    ==================================================
+    */
+
+    sendButton.addEventListener(
+        "click",
+        sendMessage
+    );
+
+
+    /*
+    ==================================================
+    ENTER KEY
+    ==================================================
+    */
+
+    messageInput.addEventListener(
+        "keydown",
+        function(event) {
+
+            if (
+                event.key === "Enter"
+            ) {
+
+                event.preventDefault();
+
+                sendMessage();
+
+            }
+
+        }
+    );
+
+
+    /*
+    ==================================================
+    RECEIVE MESSAGE
+    ==================================================
+    */
+
+    socket.on(
+        "receive_message",
+        function(data) {
+
+            console.log(
+                "Message received:",
+                data
+            );
+
+
+            /*
+            Create message row
+            */
+
+            const messageRow =
+                document.createElement(
+                    "div"
+                );
+
+
+            /*
+            Determine whether this
+            message belongs to us
+            */
+
+            if (
+                String(data.sender_id) ===
+                String(currentUserId)
+            ) {
+
+                messageRow.className =
+                    "message-row sent";
+
+            } else {
+
+                messageRow.className =
+                    "message-row received";
+
+            }
+
+
+            /*
+            Create message content
+            */
+
+            const messageContent =
+                document.createElement(
+                    "div"
+                );
+
+
+            messageContent.className =
+                "message-content";
+
+
+            /*
+            Create bubble
+            */
+
+            const messageBubble =
+                document.createElement(
+                    "div"
+                );
+
+
+            messageBubble.className =
+                "message-bubble";
+
+
+            if (
+                String(data.sender_id) ===
+                String(currentUserId)
+            ) {
+
+                messageBubble.classList.add(
+                    "sent-bubble"
+                );
+
+            } else {
+
+                messageBubble.classList.add(
+                    "received-bubble"
+                );
+
+            }
+
+
+            /*
+            IMPORTANT SECURITY MEASURE
+
+            Use textContent instead of
+            innerHTML for user messages.
+
+            This prevents HTML/JavaScript
+            injection.
+            */
+
+            messageBubble.textContent =
+                data.message;
+
+
+            /*
+            Message metadata
+            */
+
+            const messageMeta =
+                document.createElement(
+                    "div"
+                );
+
+
+            messageMeta.className =
+                "message-meta";
+
+
+            if (
+                data.created_at
+            ) {
+
+                messageMeta.textContent =
+                    data.created_at;
+
+            } else {
+
+                messageMeta.textContent =
+                    "Just now";
+
+            }
+
+
+            /*
+            Add check mark for
+            our own messages
+            */
+
+            if (
+                String(data.sender_id) ===
+                String(currentUserId)
+            ) {
+
+                const checkIcon =
+                    document.createElement(
+                        "i"
+                    );
+
+
+                checkIcon.className =
+                    "bi bi-check2";
+
+
+                messageMeta.appendChild(
+                    checkIcon
+                );
+
+            }
+
+
+            /*
+            Build message
+            */
+
+            messageContent.appendChild(
+                messageBubble
+            );
+
+
+            messageContent.appendChild(
+                messageMeta
+            );
+
+
+            messageRow.appendChild(
+                messageContent
+            );
+
+
+            /*
+            Add to chat
+            */
+
+            messageContainer.appendChild(
+                messageRow
+            );
+
+
+            /*
+            Scroll to bottom
+            */
+
+            messageContainer.scrollTop =
+                messageContainer.scrollHeight;
+
+        }
+    );
+
+
+    /*
+    ==================================================
+    SCROLL TO BOTTOM
+    ==================================================
+    */
+
+    messageContainer.scrollTop =
+        messageContainer.scrollHeight;
+</script>
+
+{% endblock %}

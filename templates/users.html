@@ -1,0 +1,147 @@
+{% extends "base.html" %} {% block title %} Find People | Chatly {% endblock %} {% block content %}
+
+<div class="container py-5">
+
+    <div class="text-center mb-5">
+
+        <div class="mb-3">
+            <i class="bi bi-people-fill" style="font-size: 3rem; color: #8b5cf6;">
+            </i>
+        </div>
+
+        <h1 class="fw-bold">
+            Find People
+        </h1>
+
+        <p class="text-secondary">
+            Find someone and start a conversation.
+        </p>
+
+    </div>
+
+
+    <div class="row g-4">
+
+        {% if users %} {% for user in users %}
+
+        <div class="col-md-6 col-lg-4">
+
+            <div class="card h-100 shadow-sm" style="
+                        background: rgba(15, 23, 42, 0.85);
+                        border: 1px solid rgba(255,255,255,0.08);
+                        border-radius: 18px;
+                     ">
+
+                <div class="card-body p-4">
+
+                    <div class="d-flex align-items-center mb-3">
+
+                        <!-- Avatar -->
+
+                        <div class="rounded-circle d-flex align-items-center justify-content-center me-3" style="
+                                    width: 52px;
+                                    height: 52px;
+                                    background: linear-gradient(
+                                        135deg,
+                                        #7c5cff,
+                                        #22d3ee
+                                    );
+                                    font-weight: 700;
+                                    font-size: 1.2rem;
+                                ">
+
+                            {{ user.name[0]|upper }}
+
+                        </div>
+
+
+                        <!-- User information -->
+
+                        <div>
+
+                            <h5 class="mb-1">
+                                {{ user.name }}
+                            </h5>
+
+                            <small class="text-secondary">
+                                    {{ user.email }}
+                                </small>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- Start chat -->
+
+                    <form method="POST" action="{{ url_for(
+                                'start_chat',
+                                user_id=user.id
+                            ) }}">
+
+                        <button type="submit" class="btn w-100" style="
+                                    color: white;
+                                    border: none;
+                                    border-radius: 12px;
+                                    background: linear-gradient(
+                                        135deg,
+                                        #7c5cff,
+                                        #5b8cff
+                                    );
+                                ">
+
+                                <i class="bi bi-chat-dots-fill me-2"></i>
+
+                                Start Chat
+
+                            </button>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        {% endfor %} {% else %}
+
+        <div class="col-12 text-center">
+
+            <div class="py-5">
+
+                <i class="bi bi-person-x" style="
+                            font-size: 3rem;
+                            color: #64748b;
+                        "></i>
+
+                <h4 class="mt-3">
+                    No users found
+                </h4>
+
+                <p class="text-secondary">
+                    There are no other users available yet.
+                </p>
+
+            </div>
+
+        </div>
+
+        {% endif %}
+
+    </div>
+
+
+    <div class="text-center mt-5">
+
+        <a href="{{ url_for('dashboard') }}" class="btn btn-outline-light">
+
+            <i class="bi bi-arrow-left me-2"></i> Back to Messages
+
+        </a>
+
+    </div>
+
+</div>
+
+{% endblock %}
